@@ -61,6 +61,7 @@ jobs:
             --exclude='./build' \
             --exclude='./tools' \
             --exclude='./server' \
+            --exclude='./screenshots' \
             --exclude='./.github' \
             --exclude='./krankerl.toml' \
             --exclude='./.gitignore' \
@@ -68,7 +69,7 @@ jobs:
             --exclude='./.git' \
             --transform "s,^\.,${APP_ID}," \
             -czf "build/artifacts/${APP_ID}.tar.gz" .
-          if tar tzf "build/artifacts/${APP_ID}.tar.gz" | grep -E "^${APP_ID}/(build|tools|server|node_modules)/"; then
+          if tar tzf "build/artifacts/${APP_ID}.tar.gz" | grep -E "^${APP_ID}/(build|tools|server|screenshots|node_modules)/"; then
             echo "::error::the archive contains files that do not belong to the app"
             exit 1
           fi

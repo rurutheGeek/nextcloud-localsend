@@ -58,6 +58,7 @@ Filesアプリのファイルメニューに **LocalSendで送る** を追加し
 	<website>https://github.com/rurutheGeek/nextcloud-localsend</website>
 	<bugs>https://github.com/rurutheGeek/nextcloud-localsend/issues</bugs>
 	<repository>https://github.com/rurutheGeek/nextcloud-localsend</repository>
+	<screenshot>https://raw.githubusercontent.com/rurutheGeek/nextcloud-localsend/main/screenshots/devices.png</screenshot>
 	<dependencies>
 		<php min-version="8.1"/>
 		<nextcloud min-version="33" max-version="36"/>
