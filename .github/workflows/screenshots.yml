@@ -61,7 +61,7 @@ jobs:
               -d "{\"alias\":\"${device%%:*}\",\"deviceType\":\"${device##*:}\",\"fingerprint\":\"$(openssl rand -hex 32)\",\"port\":53317}"
           done
           docker exec --user 33:33 nc php occ config:app:set localsend_share relay_url --value=http://relay:53200
-          docker exec --user 33:33 nc php occ config:app:set localsend_share relay_token --value="$token" --sensitive >/dev/null
+          docker exec --user 33:33 nc php occ config:app:set localsend_share relay_token --value="$token" >/dev/null
       - name: Take the screenshots
         run: python tools/screenshots/shoot.py out
       - name: Logs
