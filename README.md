@@ -3,6 +3,8 @@
 Send files from the Nextcloud Files app to [LocalSend](https://localsend.org/)
 devices on the same LAN.
 
+![Choosing a device](screenshots/devices.png)
+
 This repository contains two parts that belong together:
 
 | Directory | Part |
@@ -144,6 +146,9 @@ docker build -t localsend-relay:dev server/
 The bundle in `js/` is committed because Nextcloud does not build apps on
 install. CI rebuilds it and fails when the committed file is stale.
 
+The screenshots are taken by the *Screenshots* workflow from a throwaway
+Nextcloud with invented sample files (`tools/screenshots/`).
+
 For a real-instance check, copy the repository into
 `custom_apps/localsend_share/` of a Nextcloud 33+ installation, run
 `occ app:enable localsend_share` and use *Administration settings → LocalSend
@@ -198,6 +203,8 @@ GitHub release.
 Nextcloud の Files アプリに「LocalSendで送る」アクションを追加する
 `localsend_share` アプリと、その受け先となる LocalSend 送信API
 （`server/`、Python 標準ライブラリのみ）のリポジトリです。
+
+![送り先の端末を選ぶ画面](screenshots/devices-ja.png)
 
 - 中継APIは同一LAN上で動かします（UDPのマルチキャスト/ブロードキャスト探索の
   ため、Dockerでは `network_mode: host`）。`docker compose up -d` で起動し、
