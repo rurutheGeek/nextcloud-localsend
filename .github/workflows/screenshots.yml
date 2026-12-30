@@ -1,0 +1,71 @@
+name: Screenshots
+
+# Takes the README and App Store screenshots from a throwaway Nextcloud with
+# invented sample files. Commit the artifact to screenshots/.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - tools/screenshots/**
+      - .github/workflows/screenshots.yml
+
+permissions:
+  contents: read
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk
+          pip install -q pillow playwright
+          playwright install --with-deps chromium
+      - name: Sample files
+        run: mkdir -p samples out && python tools/screenshots/samples.py samples
+      - name: Nextcloud with the app
+        run: |
+          password="Shot-$(openssl rand -hex 12)"
+          echo "::add-mask::$password"
+          echo "SHOT_PASSWORD=$password" >> "$GITHUB_ENV"
+          docker network create shot
+          docker run -d --name nc --network shot -p 8080:80 -e SQLITE_DATABASE=nc \
+            -e NEXTCLOUD_ADMIN_USER=demo -e NEXTCLOUD_ADMIN_PASSWORD="$password" \
+            -e NEXTCLOUD_TRUSTED_DOMAINS="localhost localhost:8080" \
+            -v "$PWD":/app:ro -v "$PWD/samples":/samples:ro nextcloud:33-apache
+          occ() { docker exec --user 33:33 nc php occ "$@"; }
+          for _ in $(seq 60); do occ status 2>/dev/null | grep -q 'installed: true' && break; sleep 5; done
+          docker exec nc sh -c 'mkdir -p custom_apps/localsend_share && cd /app \
+            && tar -cf - appinfo img js l10n lib templates | tar -xf - -C /var/www/html/custom_apps/localsend_share \
+            && rm -rf /var/www/html/data/demo/files/* \
+            && cp -r /samples/. /var/www/html/data/demo/files/ \
+            && chown -R www-data:www-data /var/www/html/custom_apps/localsend_share /var/www/html/data/demo'
+          occ app:enable localsend_share
+          occ app:disable firstrunwizard || true
+          occ files:scan demo
+      - name: LocalSend relay with invented devices
+        run: |
+          token="$(openssl rand -hex 24)"
+          docker build -q -t localsend-relay:shot server/
+          docker run -d --name relay --network shot -p 53200:53200 -e LOCALSEND_SEND_SCAN=none \
+            -e LOCALSEND_SEND_TOKEN="$token" -e LOCALSEND_SEND_FINGERPRINT="$(openssl rand -hex 32)" \
+            localsend-relay:shot
+          curl -sf --retry 10 --retry-all-errors http://localhost:53200/healthz
+          for device in 'Nice Orange:mobile' 'Fast Mango:desktop' 'Fresh Lemon:mobile'; do
+            curl -sf http://localhost:53200/api/localsend/v2/register -H 'Content-Type: application/json' \
+              -d "{\"alias\":\"${device%%:*}\",\"deviceType\":\"${device##*:}\",\"fingerprint\":\"$(openssl rand -hex 32)\",\"port\":53317}"
+          done
+          docker exec --user 33:33 nc php occ config:app:set localsend_share relay_url --value=http://relay:53200
+          docker exec --user 33:33 nc php occ config:app:set localsend_share relay_token --value="$token" --sensitive >/dev/null
+      - name: Take the screenshots
+        run: python tools/screenshots/shoot.py out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: out/
