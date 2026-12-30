@@ -64,6 +64,11 @@ jobs:
           docker exec --user 33:33 nc php occ config:app:set localsend_share relay_token --value="$token" --sensitive >/dev/null
       - name: Take the screenshots
         run: python tools/screenshots/shoot.py out
+      - name: Logs
+        if: failure()
+        run: |
+          docker logs relay
+          docker exec nc tail -n 5 /var/www/html/data/nextcloud.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:

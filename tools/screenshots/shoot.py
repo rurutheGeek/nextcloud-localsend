@@ -16,6 +16,7 @@ with sync_playwright() as p:
     browser = p.chromium.launch()
     page = browser.new_context(viewport={'width': 1120, 'height': 700}, device_scale_factor=2,
                                locale='en-US').new_page()
+    page.on('response', lambda r: r.status >= 400 and print(r.status, r.url, flush=True))
     page.goto(BASE + '/login')
     page.fill('input[name="user"]', 'demo')
     page.fill('input[name="password"]', os.environ['SHOT_PASSWORD'])
@@ -33,7 +34,7 @@ with sync_playwright() as p:
             page.wait_for_timeout(1000)
             page.screenshot(path=f'{OUT}/step-menu-{lang}.png')
             page.get_by_role('menuitem', name=action, exact=True).click()
-            page.get_by_role('heading', name=title, exact=True).wait_for(timeout=60000)
+            page.get_by_role('heading', name=title, exact=True).wait_for(timeout=20000)
             page.mouse.move(5, 5)
             page.wait_for_timeout(1000)
             page.screenshot(path=f'{OUT}/{name}')
